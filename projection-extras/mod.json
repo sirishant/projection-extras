@@ -1,0 +1,40 @@
+{
+  "id": "projection-extras",
+  "name": "Projection Extras",
+  "version": "2.0.0-creta.3",
+  "hmgapi": ">=2.0.0-alpha.16",
+  "authors": ["sirishant"],
+  "license": "AGPL-3.0",
+  "description": "Short MAP for Android Auto or foreground CarPlay. Stock call handling with idle phone shortcuts. Voice tap and hold swapped by default. TUNE volume and play/pause during projection. NAV and MEDIA stay with ccNC.",
+  "system": [{"model":["SU2IEV"],"region":"IND","firmware":"260902"}],
+  "conflicts": ["gen5w-button-mapper", "tune-volume"],
+  "input": [
+    {"key":"ptt","press":"short","send":"ptt hold","when":"settings.swap_voice"},
+    {"key":"ptt","press":"hold","send":"ptt short","when":"settings.swap_voice"}
+  ],
+  "hooks": {
+    "jar": "hooks.jar",
+    "entry": "hmgapi.mods.projextras.Projection",
+    "points": {
+      "framework.HkmcLoader.automotiveService":"observe",
+      "framework.ModeKeyDispatcher.interceptKey":"observe",
+      "framework.ModeKeyListeners.dispatch":"replace",
+      "framework.ModeKeyDispatcher.broadcastKey":"observe",
+      "framework.ModeKeyDispatcher.requestShortcut":"replace",
+      "androidauto.ReceiverService.onCreate":"observe",
+      "androidauto.ReceiverService.disconnected":"observe",
+      "androidauto.SensorSource.init":"observe",
+      "androidauto.MainActivity.keyUp":"replace",
+      "androidauto.MainActivity.resume":"observe",
+      "androidauto.MainActivity.newIntent":"observe",
+      "androidauto.KeyListener.allKeyForService":"observe",
+      "androidauto.KeyListener.keyForService":"observe",
+      "androidauto.Util.specStep":"change",
+      "carplay.CarPlayService.sessionStarted":"observe",
+      "carplay.CarPlayService.sessionFinalized":"observe",
+      "carplay.DipoService.callKey":"observe",
+      "carplay.DipoService.noCallMessage":"replace",
+      "carplay.DipoActivity.dispatchKeyEvent":"replace"
+    }
+  }
+}

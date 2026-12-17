@@ -1,0 +1,10 @@
+/out/
+*.apk
+*.jar
+*.zip
+*.class
+*.key
+*.p12
+*.jks
+*.keystore
+__pycache__/

@@ -1,0 +1,7 @@
+{
+  "version": 1,
+  "settings": [
+    {"key":"phone_shortcut","title":"Phone shortcuts","type":"boolean","default":true,"description":"Enable the idle Android Auto phone shortcut and open CarPlay Phone instead of the no-call message. The car still handles calls."},
+    {"key":"swap_voice","title":"Swap voice press and hold","type":"boolean","default":true,"description":"Tap for the phone assistant and hold for the car assistant. Also swaps the two presses without a phone connected. Apply changes after switching."}
+  ]
+}
