@@ -7,4 +7,4 @@ export ANDROID_HOME=${ANDROID_HOME:-$HOME/Android/Sdk}
 sh "$HMGAPI_SDK/bin/check-scripts.sh" projection-extras
 python3 "$HMGAPI_SDK/bin/check-points.py" projection-extras
 sh "$HMGAPI_SDK/bin/mkmodpkg.sh" projection-extras "$MOD_KEY"
-(cd out/packages && sha256sum projection-extras-2.0.0-creta.3.zip >SHA256SUMS)
+(cd out/packages && sha256sum projection-extras-2.0.0-creta.7.zip >SHA256SUMS)

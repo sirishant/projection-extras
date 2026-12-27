@@ -1,16 +1,16 @@
 {
   "id": "projection-extras",
   "name": "Projection Extras",
-  "version": "2.0.0-creta.3",
+  "version": "2.0.0-creta.7",
   "hmgapi": ">=2.0.0-alpha.16",
   "authors": ["sirishant"],
   "license": "AGPL-3.0",
-  "description": "Short MAP for Android Auto or foreground CarPlay. Stock call handling with idle phone shortcuts. Voice tap and hold swapped by default. TUNE volume and play/pause during projection. NAV and MEDIA stay with ccNC.",
+  "description": "Short MAP for Android Auto or foreground CarPlay. Stock call handling with idle phone shortcuts. Voice tap and hold swapped by default. TUNE volume during projection. Stock Android Auto taps and CarPlay play/pause. NAV and MEDIA stay with ccNC.",
   "system": [{"model":["SU2IEV"],"region":"IND","firmware":"260902"}],
   "conflicts": ["gen5w-button-mapper", "tune-volume"],
   "input": [
-    {"key":"ptt","press":"short","send":"ptt hold","when":"settings.swap_voice"},
-    {"key":"ptt","press":"hold","send":"ptt short","when":"settings.swap_voice"}
+    {"key":"ptt","press":"short","send":"ptt hold","when":"settings.swap_voice=true"},
+    {"key":"ptt","press":"hold","send":"ptt short","when":"settings.swap_voice=true"}
   ],
   "hooks": {
     "jar": "hooks.jar",

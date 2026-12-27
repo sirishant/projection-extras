@@ -174,8 +174,9 @@ public final class Projection extends ModEntry {
         mod.hook(cl, "androidauto.KeyListener.keyForService", new MethodHook() {
             @Override protected void beforeHookedMethod(Param p) {
                 call.remove();
+                // Observe CALL only. GPM owns TUNE taps, including any media action.
                 if (connected && !(Boolean)p.args[7] && (Integer)p.args[3] == KeyEvent.KEYCODE_CALL &&
-                        ((Integer)p.args[1] & Press.CANCELLED) == 0 && mod.settingBoolean("phone_shortcut", true))
+                        ((Integer)p.args[1] & Press.CANCELLED) == 0 && "true".equals(mod.settingString("phone_shortcut", "true")))
                     call.set(SystemClock.uptimeMillis());
             }
             @Override protected void afterHookedMethod(Param p) { call.remove(); }
@@ -209,7 +210,7 @@ public final class Projection extends ModEntry {
                 Object session = carPlay;
                 if (session != null && p.args[0] != null && (Integer)p.args[1] == Press.UP
                         && ((Integer)p.args[2] & (Press.CANCELLED | Press.LONG)) == 0
-                        && mod.settingBoolean("phone_shortcut", true))
+                        && "true".equals(mod.settingString("phone_shortcut", "true")))
                     idle.set(new Object[]{p.args[0], session});
             }
             @Override protected void afterHookedMethod(Param p) { idle.remove(); }

@@ -4,11 +4,9 @@ import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.content.ServiceConnection;
-import android.media.AudioManager;
 import android.os.IBinder;
 import android.os.Parcel;
 import android.os.SystemClock;
-import android.view.KeyEvent;
 import java.lang.reflect.Method;
 
 /** Stock media routes used by ccNC. Keep IPC off the mode listener lock. */
@@ -44,20 +42,11 @@ final class Playback {
                 && SystemClock.uptimeMillis() - start < DEADLINE_MS;
     }
 
-    static void toggle(final int source, final long start) {
+    static void carPlay(final long start) {
         TuneVolume.handler.post(new Runnable() {
             public void run() {
                 try {
-                    if (!current(source, start)) return;
-                    if (source == Knob.MODE_ANDROID_AUTO) {
-                        AudioManager am = (AudioManager) context.getSystemService(Context.AUDIO_SERVICE);
-                        int code = KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE;
-                        am.dispatchMediaKeyEvent(new KeyEvent(KeyEvent.ACTION_DOWN, code));
-                        am.dispatchMediaKeyEvent(new KeyEvent(KeyEvent.ACTION_UP, code));
-                        TuneVolume.mod.log("TUNE tap: Android Auto play/pause requested");
-                    } else if (source == Knob.MODE_CARPLAY) {
-                        new CarPlay(start).bind();
-                    }
+                    if (current(Knob.MODE_CARPLAY, start)) new CarPlay(start).bind();
                 } catch (Throwable t) { fail(t); }
             }
         });
@@ -74,7 +63,6 @@ final class Playback {
                     .setPackage("com.daudio.app.dipo");
             bound = context.bindService(intent, this, Context.BIND_AUTO_CREATE);
             if (!bound) {
-                context.unbindService(this);
                 throw new IllegalStateException("CarPlay remote unavailable");
             }
             TuneVolume.handler.postAtTime(this, start + DEADLINE_MS);

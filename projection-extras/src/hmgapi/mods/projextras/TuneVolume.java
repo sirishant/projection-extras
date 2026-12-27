@@ -63,7 +63,8 @@ final class TuneVolume {
                 try {
                     Object[] a = p.args;
                     int keyCode = (Integer) a[4];
-                    if (keyCode == Knob.TUNE_ENTER) {
+                    // GPM owns AA taps. Only CarPlay uses this listener for taps.
+                    if (keyCode == Knob.TUNE_ENTER && (Integer) a[0] == Knob.MODE_CARPLAY) {
                         try {
                             int source = (Integer) a[0];
                             long now = SystemClock.uptimeMillis();
@@ -71,7 +72,7 @@ final class TuneVolume {
                                     (Integer) a[3], (Integer) a[7], (Boolean) a[8],
                                     mod.enabled() && Playback.ready(), now);
                             if (press != Knob.PASS) p.setResult(null);
-                            if (press == Knob.TOGGLE) Playback.toggle(source, now);
+                            if (press == Knob.TOGGLE) Playback.carPlay(now);
                         } catch (Throwable playbackFailure) {
                             Playback.fail(playbackFailure);
                         }
@@ -90,7 +91,7 @@ final class TuneVolume {
                 }
             }
         });
-        mod.log("TUNE knob: turn for volume, tap for play/pause while Android Auto or CarPlay is the source (otherwise the car's own)");
+        mod.log("TUNE knob: turn for volume, stock Android Auto taps, CarPlay taps for play/pause");
     }
 
     /** the volume call can be made: the dispatcher was seen, and its ModeManagerService has the method */

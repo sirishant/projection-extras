@@ -4,13 +4,14 @@ from pathlib import Path
 root = Path(__file__).resolve().parents[1]
 src = root/'projection-extras'
 manifest = json.loads((src/'mod.json').read_text())
+assert manifest['hooks']['points']['androidauto.KeyListener.keyForService']=='observe'
 assert manifest['conflicts'] == ['gen5w-button-mapper','tune-volume']
-assert all(i['key']=='ptt' and i['when']=='settings.swap_voice' for i in manifest['input'])
+assert all(i['key']=='ptt' and i['when']=='settings.swap_voice=true' for i in manifest['input'])
 sdk = Path(os.environ.get('HMGAPI_SOURCE',root.parent/'HMG-API'))/'core/runtime/java/hmgapi/hook'
 if not (sdk/'MethodHook.java').is_file():
     raise SystemExit('Set HMGAPI_SOURCE to a checkout of HMG-API creta/2.0')
 stubs = {
-'android.app.Activity': 'public android.content.Intent intent; public android.content.Intent getIntent(){return intent;}',
+'android.app.Activity': 'public boolean focus=true; public boolean hasWindowFocus(){return focus;} public Object getSystemService(String n){return new android.media.AudioManager();} public android.content.Intent intent; public android.content.Intent getIntent(){return intent;}',
 'android.os.HandlerThread': 'public HandlerThread(String n){} public void start(){} public Object getLooper(){return null;}',
 'android.os.Handler': '''public Handler(Object o){} public void post(Runnable r){r.run();}
  public void postAtTime(Runnable r,long t){} public void removeCallbacks(Runnable r){}''',
@@ -21,7 +22,7 @@ stubs = {
 'android.os.Parcel': '''String data=""; public static Parcel obtain(){return new Parcel();}
  public void writeInterfaceToken(String s){assert s.endsWith("IRemoteCarPlayService");}
  public void writeInt(int n){data+=n+",";} public void recycle(){} public void readException(){}''',
-'android.media.AudioManager': '''public static int events;
+'android.media.AudioManager': '''public static int mode; public static final int MODE_NORMAL=0; public int getMode(){return mode;} public static int events;
  public void dispatchMediaKeyEvent(android.view.KeyEvent e){assert e.getKeyCode()==85 && e.getAction()==events%2;events++;}''',
 
 'android.content.Context': '''public static final int BIND_AUTO_CREATE=1; public static final String AUDIO_SERVICE="audio";
@@ -49,7 +50,7 @@ stubs = {
  public void onEnabled(ModContext m,boolean enabled){}''',
 'hmgapi.hook.ModContext': '''public boolean enabled(){return true;} boolean shortcut=true; java.util.Map<String,MethodHook> hooks=new java.util.HashMap<>();
  public void hook(ClassLoader cl,String name,MethodHook h){assert hooks.put(name,h)==null;}
- public boolean settingBoolean(String k, boolean d){assert k.equals("phone_shortcut");return shortcut;}
+ public String settingString(String k, String d){assert k.equals("phone_shortcut");return String.valueOf(shortcut);}
  public void log(String s){} public void error(String s,Throwable t){}''',
 'hmgapi.hook.Points': '''static android.content.Context ctx=new android.content.Context();
  static boolean available=true; static int aa,cp,phone,volume,source=116; static boolean failPhone;
@@ -79,6 +80,7 @@ with tempfile.TemporaryDirectory() as work:
         package,_,cls=name.rpartition('.')
         f=Path(work)/(cls+'.java')
         kind='interface' if cls=='ServiceConnection' else 'class'
+        if cls=='Activity': cls+=' extends android.content.Context'
         if cls=='Points': cls+=' extends android.app.Activity'
         f.write_text(f'package {package}; public {kind} {cls} {{ {body} }}')
         files.append(f)

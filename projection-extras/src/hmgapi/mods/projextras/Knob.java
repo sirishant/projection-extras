@@ -34,6 +34,8 @@ public final class Knob {
     private int pressedMode;
     private long since;
 
+    synchronized void clearPress() { pressedMode = 0; }
+
     /** Claim only an unused panel press. Never toggle on repeats, cancellation or a source change. */
     synchronized Result press(int mode, int action, int flags, int device, int repeats,
             boolean handled, boolean available, long now) {

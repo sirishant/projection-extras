@@ -94,14 +94,40 @@ public class Replay {
             Points.source=source;
             assert fire(dispatch,source,0,0,8,223,0,0,2,false).returnEarly;
             assert fire(dispatch,source,1,0,8,223,0,0,0,false).returnEarly;
-            assert fire(dispatch,source,0,0,3,243,0,0,0,false).returnEarly;
+            boolean cp=source==115;
+            assert fire(dispatch,source,0,0,3,243,0,0,0,false).returnEarly==cp;
             now+=120;
-            assert fire(dispatch,source,1,0,3,243,0,0,0,false).returnEarly;
+            assert fire(dispatch,source,1,0,3,243,0,0,0,false).returnEarly==cp;
         }
-        assert Points.volume==4 && android.media.AudioManager.events==2;
+        assert Points.volume==4 && android.media.AudioManager.events==0;
         android.content.Context.pending.onServiceConnected(null,new android.os.IBinder());
         assert android.os.IBinder.calls==1 && android.content.Context.pending==null;
         assert !fire(dispatch,1,0,0,3,243,0,0,0,false).returnEarly;
+        // Log 78: all-key DOWN and UP, mode-specific UP only. Replay
+        // the earlier 14 timings as well, including duplicate releases.
+        int events=0;
+        for(int duration : new int[]{134,161,140,135,150,180,191,280,140,
+                    140,150,160,140,140,140,130,180,330,200,160,180,160,140}) {
+            fire(all,0,0,3,243,0,0,0,false);
+            now+=duration;
+            fire(all,1,0,3,243,0,0,0,false);
+            assert !fire(dispatch,116,1,0,3,243,0,0,0,false).returnEarly;
+            assert !fire(call,1,0,3,243,0,0,0,false).returnEarly;
+            assert !fire(call,1,0,3,243,0,0,0,false).returnEarly;
+            assert android.media.AudioManager.events==events;
+        }
+        for(int j=0;j<10;j++){
+            android.media.AudioManager.mode=j==0?2:0;
+            if(j!=1) fire(all,0,0,j==7?5:3,243,0,0,0,j==8);
+            if(j==4) fire(all,0,0,3,243,0,0,1,false);
+            now+=j==2?500:130;
+            fire(all,1,j==3?32:0,3,243,0,0,0,j==6);
+            if(j==9) fire("androidauto.ReceiverService.disconnected");
+            assert !fire(call,1,0,3,243,0,0,0,j==5).returnEarly;
+        }
+        assert android.media.AudioManager.events==events;
+        fire("androidauto.SensorSource.init");
+        System.out.println("PASS 23 AA taps and 10 negative cases stay stock without extra events");
     }
     public static void main(String[] args)throws Throwable{
         Projection mod=new Projection();
@@ -182,8 +208,9 @@ public class Replay {
         m.shortcut=false;assert !tel(1,0);m.shortcut=true;
         p=begin(call,1,0,0,5,0,0,0,false);
         assert step(105)==105;end(call,p);
+        fire(resume);
         pair();fire("androidauto.ReceiverService.disconnected");fire(resume);
         assert !tel(1,0) && Points.aa==4 && !fire(up,260,new KeyEvent(260)).returnEarly;
-        System.out.println("PASS 19 callbacks, TUNE AA and CarPlay media dispatch, 400 non-MAP keys, MAP routing, resume races, CarPlay, stock CALL model");
+        System.out.println("PASS 19 callbacks, stock AA TUNE and CarPlay media dispatch, 400 non-MAP keys, MAP routing, resume races, CarPlay, stock CALL model");
     }
 }
