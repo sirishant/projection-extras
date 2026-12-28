@@ -51,13 +51,14 @@ stubs = {
 'hmgapi.hook.ModContext': '''public boolean enabled(){return true;} boolean shortcut=true; java.util.Map<String,MethodHook> hooks=new java.util.HashMap<>();
  public void hook(ClassLoader cl,String name,MethodHook h){assert hooks.put(name,h)==null;}
  public String settingString(String k, String d){assert k.equals("phone_shortcut");return String.valueOf(shortcut);}
- public void log(String s){} public void error(String s,Throwable t){}''',
+ String last; public void log(String s){last=s;} public void error(String s,Throwable t){}''',
 'hmgapi.hook.Points': '''static android.content.Context ctx=new android.content.Context();
- static boolean available=true; static int aa,cp,phone,volume,source=116; static boolean failPhone;
+ public static boolean has(String key){return true;}
+ static boolean available=true; static int aa,cp,phone,volume,mutes,source=116; static boolean failPhone;
  public android.content.Context context=ctx;
  public Points manager=this;
  public int currentMode(){return source;}
- public void handleKey(int action,int[] steps){volume+=(action==8?1:-1)*steps[0];}
+ public void handleKey(int action,int[] steps){if(action==7){assert steps.length==0;mutes++;return;} assert action==8 || action==9;volume+=(action==8?1:-1)*steps[0];}
  public static java.lang.reflect.Field field(ClassLoader cl,String k)throws Exception{return Points.class.getField(k.substring(k.lastIndexOf('.')+1));}
  public static java.lang.reflect.Method method(ClassLoader cl,String k)throws Exception{return k.endsWith(".currentMode")?
  Points.class.getMethod("currentMode"):Points.class.getMethod("handleKey",int.class,int[].class);}

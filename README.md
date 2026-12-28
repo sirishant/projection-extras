@@ -1,3 +1,5 @@
+> **[Creta Electric India · 2.0.0-creta.8](CRETA-260902.md)** · SU2IEV 260902 source snapshot, 28 December 2026. The general project documentation follows.
+
 # Projection Extras 2.0.0-creta.7
 
 For SU2IEV India 260902 and the companion local HMG-API 2.0.0-alpha.16 build. The mod uses declared hooks and the standard HMG-API voice bindings. It adds no APK, polling loop or network service.

@@ -28,6 +28,12 @@ public final class Projection extends ModEntry {
     private long deliveredOnResume = -1; // main thread, same clock as KeyEvent
 
     @Override public void zygoteInit(final ModContext mod) {
+        // Observe the stock selector and lifecycle separately. An automatic
+        // request can look like a tap. Neither is a reason to replace a session.
+        for (String event : new String[]{"connect", "connectFromBluetooth", "disconnect",
+                "cancelConnection", "onWirelessConnected", "onWirelessDisconnected"}) {
+            trace(mod, null, "framework.PhoneProjectionService." + event, event);
+        }
         mod.hook(null, "framework.HkmcLoader.automotiveService", new MethodHook() {
             @Override protected void afterHookedMethod(Param p) {
                 if (p.hasThrowable() || p.getResult() == null || installed) return;
@@ -86,7 +92,7 @@ public final class Projection extends ModEntry {
     }
 
     @Override public void onEnabled(ModContext mod, boolean enabled) {
-        panel.clear(); phone.clear();
+        panel.clear(); phone.clear(); TuneVolume.knob.clearPress();
         // ModContext already gates disabled hooks. Preserve active session handles
         // through a live toggle: the services need not repeat sessionStarted/init.
         // Only a new physical key can ask the stock services to do anything.
@@ -174,7 +180,7 @@ public final class Projection extends ModEntry {
         mod.hook(cl, "androidauto.KeyListener.keyForService", new MethodHook() {
             @Override protected void beforeHookedMethod(Param p) {
                 call.remove();
-                // Observe CALL only. GPM owns TUNE taps, including any media action.
+                // Observe CALL only. TUNE is handled once in the mode dispatcher.
                 if (connected && !(Boolean)p.args[7] && (Integer)p.args[3] == KeyEvent.KEYCODE_CALL &&
                         ((Integer)p.args[1] & Press.CANCELLED) == 0 && "true".equals(mod.settingString("phone_shortcut", "true")))
                     call.set(SystemClock.uptimeMillis());
@@ -192,7 +198,25 @@ public final class Projection extends ModEntry {
         });
     }
 
+    private static void trace(final ModContext mod, ClassLoader cl, String point, final String event) {
+        if (!Points.has(point)) return;
+        try {
+            mod.hook(cl, point, new MethodHook() {
+                @Override protected void afterHookedMethod(Param p) {
+                    // Never record phone identifiers or the exception text.
+                    Object[] a = p.args;
+                    String type = a.length > 0 && a[0] instanceof Integer
+                            ? (" type=" + (Integer) a[0]) : "";
+                    String link = a.length == 4 && a[3] instanceof Integer
+                            ? (" transport=" + (Integer) a[3]) : "";
+                    mod.log("Stock projection " + event + type + link + (p.hasThrowable() ? " failed" : ""));
+                }
+            });
+        } catch (Throwable t) { mod.log("Projection observer unavailable for " + event); }
+    }
+
     private void carPlay(final ModContext mod, final ClassLoader cl) {
+        trace(mod, cl, "carplay.CarPlayService.disconnect", "CarPlay service disconnect");
         mod.hook(cl, "carplay.CarPlayService.sessionStarted", new MethodHook() {
             @Override protected void afterHookedMethod(Param p) {
                 if (!p.hasThrowable()) carPlay = p.thisObject;

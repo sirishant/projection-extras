@@ -39,13 +39,12 @@ final class TuneVolume {
     static int detentsUp, detentsDown, turnsAa, turnsCp;
     static boolean summaryPosted;
 
-    static Field service, context;
+    static Field service;
     static Method currentMode;
 
     static void install(ModContext m, ClassLoader cl) throws Exception {
         mod = m;
         service = Points.field(cl, "framework.ModeKeyDispatcher.manager");
-        context = Points.field(cl, "framework.ModeKeyDispatcher.context");
         currentMode = Points.method(cl, "framework.ModeManagerService.currentMode");
         handleKey = Points.method(cl, "framework.ModeManagerService.handleKey");
         HandlerThread t = new HandlerThread("hmgapi-tune-volume");
@@ -63,19 +62,14 @@ final class TuneVolume {
                 try {
                     Object[] a = p.args;
                     int keyCode = (Integer) a[4];
-                    // GPM owns AA taps. Only CarPlay uses this listener for taps.
-                    if (keyCode == Knob.TUNE_ENTER && (Integer) a[0] == Knob.MODE_CARPLAY) {
-                        try {
-                            int source = (Integer) a[0];
-                            long now = SystemClock.uptimeMillis();
-                            Knob.Result press = knob.press(source, (Integer) a[1], (Integer) a[2],
-                                    (Integer) a[3], (Integer) a[7], (Boolean) a[8],
-                                    mod.enabled() && Playback.ready(), now);
-                            if (press != Knob.PASS) p.setResult(null);
-                            if (press == Knob.TOGGLE) Playback.carPlay(now);
-                        } catch (Throwable playbackFailure) {
-                            Playback.fail(playbackFailure);
-                        }
+                    if (keyCode == Knob.TUNE_ENTER) {
+                        int source = (Integer) a[0];
+                        long now = SystemClock.uptimeMillis();
+                        Knob.Result tap = knob.press(source, (Integer) a[1], (Integer) a[2],
+                                (Integer) a[3], (Integer) a[7], (Boolean) a[8],
+                                mod.enabled() && ready(), now);
+                        if (tap != Knob.PASS) p.setResult(null);
+                        if (tap == Knob.TOGGLE) mute(source, now);
                         return;
                     }
                     if (!mod.enabled()) return;
@@ -91,7 +85,7 @@ final class TuneVolume {
                 }
             }
         });
-        mod.log("TUNE knob: turn for volume, stock Android Auto taps, CarPlay taps for play/pause");
+        mod.log("TUNE knob: turn for volume, short tap for stock mute in Android Auto and CarPlay");
     }
 
     /** the volume call can be made: the dispatcher was seen, and its ModeManagerService has the method */
@@ -103,6 +97,24 @@ final class TuneVolume {
             fail("TUNE dispatcher unavailable", t);
             return false;
         }
+    }
+
+    // 260902 ModeKeyDispatcher uses action 7 and an empty array for KEYCODE_MUTE.
+    // The service filters calls before handing TUNE up to the mode listener.
+    static void mute(final int source, final long released) {
+        handler.post(new Runnable() {
+            @Override public void run() {
+                try {
+                    if (broken || !mod.enabled() || SystemClock.uptimeMillis() - released >= 250) return;
+                    Object mms = service.get(dispatcher);
+                    if ((Integer) currentMode.invoke(mms) != source) return;
+                    handleKey.invoke(mms, 7, new int[0]);
+                    mod.log("TUNE tap requested stock mute in " + (source == Knob.MODE_ANDROID_AUTO ? "AA" : "CarPlay"));
+                } catch (Throwable t) {
+                    fail("TUNE mute unavailable, leaving keys stock", t);
+                }
+            }
+        });
     }
 
     static void volume(final Knob.Result r, final int mode) {

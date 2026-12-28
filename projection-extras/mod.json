@@ -1,11 +1,11 @@
 {
   "id": "projection-extras",
   "name": "Projection Extras",
-  "version": "2.0.0-creta.7",
+  "version": "2.0.0-creta.8",
   "hmgapi": ">=2.0.0-alpha.16",
   "authors": ["sirishant"],
   "license": "AGPL-3.0",
-  "description": "Short MAP for Android Auto or foreground CarPlay. Stock call handling with idle phone shortcuts. Voice tap and hold swapped by default. TUNE volume during projection. Stock Android Auto taps and CarPlay play/pause. NAV and MEDIA stay with ccNC.",
+  "description": "Short MAP for Android Auto or foreground CarPlay. Stock call handling with idle phone shortcuts. Voice tap and hold swapped by default. TUNE volume during projection. Short TUNE tap toggles factory mute on both platforms. NAV and MEDIA stay with ccNC.",
   "system": [{"model":["SU2IEV"],"region":"IND","firmware":"260902"}],
   "conflicts": ["gen5w-button-mapper", "tune-volume"],
   "input": [
@@ -16,6 +16,13 @@
     "jar": "hooks.jar",
     "entry": "hmgapi.mods.projextras.Projection",
     "points": {
+      "framework.PhoneProjectionService.connect":{"mode":"observe","optional":true},
+      "framework.PhoneProjectionService.connectFromBluetooth":{"mode":"observe","optional":true},
+      "framework.PhoneProjectionService.disconnect":{"mode":"observe","optional":true},
+      "framework.PhoneProjectionService.cancelConnection":{"mode":"observe","optional":true},
+      "framework.PhoneProjectionService.onWirelessConnected":{"mode":"observe","optional":true},
+      "framework.PhoneProjectionService.onWirelessDisconnected":{"mode":"observe","optional":true},
+      "carplay.CarPlayService.disconnect":{"mode":"observe","optional":true},
       "framework.HkmcLoader.automotiveService":"observe",
       "framework.ModeKeyDispatcher.interceptKey":"observe",
       "framework.ModeKeyListeners.dispatch":"replace",
